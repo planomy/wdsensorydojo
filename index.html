@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Writing Dojo | Sensory Dojo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/compromise"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=JetBrains+Mono:wght@700&family=Bungee&display=swap');
+
+        :root {
+            --dojo-red: #ef4444;
+            --dojo-dark: #0f172a;
+            --dojo-panel: rgba(30, 41, 59, 0.7);
+        }
+
+        body {
+            background-color: var(--dojo-dark);
+            color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .font-bungee { font-family: 'Bungee', cursive; }
+
+        /* The Forge Text Area */
+        .forge-input {
+            width: 100%;
+            min-height: 140px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px solid #334155;
+            border-radius: 12px;
+            padding: 1.5rem;
+            font-size: 1.25rem;
+            color: #e2e8f0;
+            outline: none;
+            transition: all 0.3s ease;
+            resize: none;
+            line-height: 1.6;
+        }
+        .forge-input:focus {
+            border-color: var(--dojo-red);
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.2);
+            background: rgba(15, 23, 42, 0.95);
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        .shake-error {
+            animation: shake 0.4s ease-in-out;
+            border-color: #ef4444 !important;
+            background: rgba(239, 68, 68, 0.1) !important;
+        }
+        .success-glow {
+            border-color: #22c55e !important;
+            box-shadow: 0 0 30px rgba(34, 197, 94, 0.3) !important;
+            background: rgba(34, 197, 94, 0.05) !important;
+        }
+
+        /* Belt Glows */
+        .belt-glow { transition: all 0.5s ease; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+        /* Training Set Buttons */
+        .set-btn { background: #1e293b; border: 1px solid #334155; color: #64748b; }
+        .set-btn.active { background: #ef4444; border-color: #f87171; color: white; box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
+
+        /* Forbidden Word Pill */
+        .forbidden-pill {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            color: #fca5a5;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin: 0 4px 4px 0;
+            text-decoration: line-through;
+            text-decoration-color: #ef4444;
+            text-decoration-thickness: 2px;
+        }
+
+        /* Light Mode Theme Overrides */
+        body.light { background-color: #f8fafc; color: #0f172a; }
+        body.light .bg-slate-950 { background-color: #e2e8f0 !important; border-color: #cbd5e1 !important; }
+        body.light .bg-slate-950\/95 { background-color: rgba(241, 245, 249, 0.95) !important; }
+        body.light .bg-slate-900 { background-color: #f1f5f9 !important; border-color: #cbd5e1 !important; }
+        body.light .bg-slate-900\/80 { background-color: rgba(255, 255, 255, 0.9) !important; border-color: #e2e8f0 !important; }
+        body.light .bg-slate-800 { background-color: #ffffff !important; border-color: #e2e8f0 !important; }
+        body.light .text-white:not(.bg-red-600):not(.bg-green-600) { color: #0f172a !important; }
+        body.light .text-slate-200 { color: #1e293b !important; }
+        body.light .text-slate-300 { color: #334155 !important; }
+        body.light .text-slate-400 { color: #475569 !important; }
+        body.light .text-slate-500 { color: #64748b !important; }
+        body.light .forge-input { background-color: #ffffff !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
+        body.light .forge-input:focus { border-color: var(--dojo-red) !important; background-color: #ffffff !important; box-shadow: 0 0 20px rgba(239, 68, 68, 0.15) !important; }
+        body.light .set-btn { background-color: #ffffff !important; border-color: #cbd5e1 !important; color: #475569 !important; }
+        body.light .set-btn.active { background-color: var(--dojo-red) !important; color: #ffffff !important; border-color: #f87171 !important; box-shadow: 0 0 10px rgba(239, 68, 68, 0.3) !important; }
+        body.light #sensei-feedback { background-color: #f1f5f9 !important; border-left-color: #94a3b8 !important; }
+        body.light .forbidden-pill { background: rgba(239, 68, 68, 0.05); border-color: rgba(239, 68, 68, 0.3); color: #dc2626; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 transition-colors duration-300">
+
+    <!-- TIER SELECTION SCREEN -->
+    <div id="setup-screen" class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-950/95 backdrop-blur-md">
+        <div class="max-w-2xl w-full p-8 rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl relative overflow-hidden">
+            <button onclick="toggleTheme()" class="theme-toggle-btn absolute top-6 right-6 w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-lg hover:bg-slate-700 transition z-20">☀️</button>
+
+            <div class="absolute -top-20 -right-20 w-64 h-64 bg-red-600 rounded-full blur-[100px] opacity-20 pointer-events-none"></div>
+            
+            <!-- ====== WRITING DOJO BRAND HEADER ====== -->
+            <div class="text-center mb-8 relative z-10 flex flex-col items-center">
+                
+                <!-- 1. The Torii Gate Logo & Title -->
+                <div class="flex items-center justify-center gap-3 md:gap-4 mb-4">
+                    <svg class="w-10 h-10 md:w-12 md:h-12 text-red-500 shrink-0" viewBox="0 0 64 64" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M4,12 Q32,24 60,12 L60,18 Q32,30 4,18 Z" />
+                        <rect x="15" y="20" width="6" height="12" />
+                        <rect x="29" y="24" width="6" height="8" />
+                        <rect x="43" y="20" width="6" height="12" />
+                        <rect x="6" y="32" width="52" height="6" rx="2" />
+                        <rect x="14" y="38" width="8" height="22" rx="2" />
+                        <rect x="42" y="38" width="8" height="22" rx="2" />
+                    </svg>
+                    <h1 class="text-2xl md:text-4xl text-white mt-1 font-bungee italic" style="line-height: 1;">THE WRITING DOJO</h1>
+                </div>
+                
+                <!-- 2. The Crossed Swords Divider -->
+                <span class="text-4xl mb-3 block drop-shadow-xl">⚔️</span>
+                
+                <!-- 3. The Tool Subtitle -->
+                <p class="text-red-500 font-black text-lg tracking-[0.2em] uppercase">Sensory Dojo</p>
+
+            </div>
+            <!-- ======================================= -->
+            
+            <div class="mb-8 relative z-10 text-center">
+                <label class="block text-[10px] font-bold mb-3 text-slate-500 uppercase tracking-widest text-center">Select Sensory Trial</label>
+                <div class="flex justify-center gap-2 flex-wrap" id="set-selectors">
+                    <button onclick="selectSet(0)" class="set-btn active px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition">Fire (Emotions)</button>
+                    <button onclick="selectSet(1)" class="set-btn px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition">Water (Reactions)</button>
+                    <button onclick="selectSet(2)" class="set-btn px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition">Earth (Physical)</button>
+                    <button onclick="selectSet(3)" class="set-btn px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition">Wind (Weather)</button>
+                    <button onclick="selectSet(4)" class="set-btn px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition">Void (Atmosphere)</button>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 relative z-10">
+                <!-- Observer -->
+                <button onclick="startDojo('observer')" class="flex flex-col items-center p-6 rounded-2xl bg-slate-800 border-2 border-slate-700 hover:border-blue-400 hover:bg-slate-700 transition group text-left w-full">
+                    <span class="text-3xl mb-3">👁️</span>
+                    <h3 class="text-white font-black uppercase tracking-wider mb-2 text-center">The Observer</h3>
+                    <p class="text-xs text-slate-400 text-center">Year 4 Level<br>Basic emotions & senses.</p>
+                </button>
+
+                <!-- Illusionist -->
+                <button onclick="startDojo('illusionist')" class="flex flex-col items-center p-6 rounded-2xl bg-slate-800 border-2 border-red-600 hover:bg-slate-700 hover:shadow-[0_0_20px_rgba(239,68,68,0.3)] transition group text-left w-full transform scale-105">
+                    <span class="text-3xl mb-3">🎭</span>
+                    <h3 class="text-red-500 font-black uppercase tracking-wider mb-2 text-center">The Illusionist</h3>
+                    <p class="text-xs text-slate-400 text-center">Year 5/6 Level<br>Complex states & environments.</p>
+                </button>
+
+                <!-- Empath -->
+                <button onclick="startDojo('empath')" class="flex flex-col items-center p-6 rounded-2xl bg-slate-800 border-2 border-slate-700 hover:border-purple-500 hover:bg-slate-700 transition group text-left w-full">
+                    <span class="text-3xl mb-3">🧠</span>
+                    <h3 class="text-white font-black uppercase tracking-wider mb-2 text-center">The Empath</h3>
+                    <p class="text-xs text-slate-400 text-center">Year 7+ Level<br>Internal conflict & micro-actions.</p>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN FORGE UI -->
+    <div id="main-app" class="hidden w-full max-w-[1200px] flex flex-col relative z-10 h-[90vh]">
+        
+        <div class="w-full flex justify-between items-center mb-3 px-2">
+            <button onclick="returnToSetup()" class="text-slate-400 hover:text-red-400 transition flex items-center gap-2 text-[11px] font-black uppercase tracking-widest z-20">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Return to Dojo
+            </button>
+            
+            <button onclick="toggleTheme()" class="theme-toggle-btn w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-sm hover:bg-slate-700 transition z-20 shadow-lg">☀️</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 min-h-0">
+            
+            <!-- LEFT PANEL: The Ninja Avatar -->
+            <div class="lg:col-span-4 bg-slate-900/80 rounded-3xl border border-slate-700 p-6 flex flex-col items-center justify-between shadow-xl backdrop-blur-sm">
+                
+                <div class="w-full text-center">
+                    <div class="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em] mb-1" id="tier-display">Tier: Illusionist</div>
+                    <h2 class="text-2xl font-black text-white uppercase italic tracking-tighter" id="belt-name-display">White Belt</h2>
+                    <div class="mt-4 flex justify-center gap-1 w-full" id="progress-dots">
+                        <!-- Dots generated by JS -->
+                    </div>
+                </div>
+
+                <!-- Ninja Character SVG -->
+                <div class="relative w-full aspect-square max-w-[280px] my-auto flex items-center justify-center">
+                    <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" class="w-full h-full drop-shadow-2xl">
+                        <circle cx="100" cy="100" r="80" id="ninja-glow" fill="#ffffff" opacity="0.05" class="belt-glow"/>
+                        <path d="M 60 70 C 60 40, 140 40, 140 70 C 140 90, 120 100, 100 100 C 80 100, 60 90, 60 70 Z" fill="#1e293b"/>
+                        <path d="M 70 65 C 70 55, 130 55, 130 65 C 130 75, 70 75, 70 65 Z" fill="#fcd34d"/>
+                        <circle cx="90" cy="65" r="4" fill="#0f172a"/>
+                        <circle cx="110" cy="65" r="4" fill="#0f172a"/>
+                        <path d="M 85 60 L 95 62 M 115 60 L 105 62" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M 65 100 L 135 100 L 145 180 L 55 180 Z" fill="#0f172a"/>
+                        <path d="M 100 100 L 110 180" stroke="#1e293b" stroke-width="4"/>
+                        <path d="M 65 100 Q 40 130 45 160" fill="none" stroke="#0f172a" stroke-width="18" stroke-linecap="round"/>
+                        <path d="M 135 100 Q 160 130 155 160" fill="none" stroke="#0f172a" stroke-width="18" stroke-linecap="round"/>
+                        
+                        <!-- THE BELT -->
+                        <path id="ninja-belt" d="M 58 140 L 142 140 L 140 155 L 60 155 Z" fill="#ffffff" class="belt-glow"/>
+                        <rect x="90" y="138" width="20" height="20" rx="3" fill="#ffffff" id="ninja-belt-knot" class="belt-glow"/>
+                        <path id="ninja-belt-tail1" d="M 95 158 L 85 185 L 98 185 Z" fill="#ffffff" class="belt-glow"/>
+                        <path id="ninja-belt-tail2" d="M 105 158 L 115 180 L 102 180 Z" fill="#ffffff" class="belt-glow"/>
+                    </svg>
+                </div>
+
+                <div id="sensei-feedback" class="w-full bg-slate-950 border-l-4 border-slate-500 p-4 rounded-r-xl transition-all duration-300 transform translate-y-0 opacity-100 min-h-[80px] flex items-center">
+                    <p class="text-sm text-slate-300 italic">"Amateurs state facts. Masters paint pictures. Show me the scene."</p>
+                </div>
+            </div>
+
+            <!-- RIGHT PANEL: The Workspace -->
+            <div class="lg:col-span-8 flex flex-col gap-4">
+                
+                <!-- Objective Briefing -->
+                <div class="bg-slate-900/80 rounded-3xl border border-slate-700 p-8 shadow-xl">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="w-full">
+                            <h3 class="text-[11px] font-black text-blue-400 uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                The Boring "Tell" (Your Target)
+                            </h3>
+                            <div id="target-tell" class="text-xl md:text-2xl font-bold text-slate-200 leading-relaxed border-l-2 border-blue-500 pl-4 py-1 italic">
+                                <!-- Injected by JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-slate-950 p-5 rounded-2xl border border-red-900/50 shadow-inner">
+                            <h3 class="text-[10px] font-black text-red-500 uppercase tracking-[0.2em] mb-3 flex items-center gap-1">
+                                ☠️ The Blacklist (Banned Words)
+                            </h3>
+                            <div id="banned-words-container" class="flex flex-wrap">
+                                <!-- Injected by JS -->
+                            </div>
+                        </div>
+                        <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 shadow-inner">
+                            <h3 class="text-[10px] font-black text-green-500 uppercase tracking-[0.2em] mb-2 flex items-center gap-1">
+                                🎯 Sensei's Constraint
+                            </h3>
+                            <p id="constraint-text" class="text-sm text-slate-300">
+                                <!-- Injected by JS -->
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- The Editor (Input Area) -->
+                <div class="flex-1 bg-slate-900/80 rounded-3xl border border-slate-700 p-8 shadow-xl flex flex-col relative">
+                    <h3 class="text-[11px] font-black text-slate-500 uppercase tracking-[0.2em] mb-4">Paint The Scene (Show, Don't Tell)</h3>
+                    
+                    <textarea id="forge-textarea" class="forge-input flex-1" placeholder="Describe the scene without using the banned words..." oninput="clearErrors()" spellcheck="false"></textarea>
+                    
+                    <div class="mt-6 flex justify-between items-center">
+                        <div class="text-xs font-bold text-slate-500" id="word-counter">Words: 0 <span class="font-normal text-[10px]">(Min 8 required)</span></div>
+                        
+                        <button id="btn-forge" onclick="attemptShow()" class="px-10 py-4 rounded-xl bg-red-600 text-white font-black uppercase tracking-widest text-sm shadow-[0_0_20px_rgba(239,68,68,0.4)] transition transform hover:scale-105 italic flex items-center gap-2">
+                            <span>REVEAL SCENE</span> 👁️
+                        </button>
+
+                        <button id="btn-next" onclick="nextLevel()" class="hidden px-10 py-4 rounded-xl bg-green-600 text-white font-black uppercase tracking-widest text-sm shadow-[0_0_20px_rgba(34,197,94,0.4)] transition transform hover:scale-105 italic flex items-center gap-2">
+                            <span>NEXT BELT</span> 🥋
+                        </button>
+                    </div>
+
+                    <!-- Export Controls -->
+                    <div id="export-controls" class="mt-6 pt-4 border-t border-slate-800 flex justify-end gap-3 hidden">
+                        <button onclick="copyLog()" class="px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold uppercase tracking-widest hover:bg-slate-700 transition flex items-center gap-2">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            Copy Log
+                        </button>
+                        <a href="mailto:" id="email-log-btn" onclick="emailLog(this)" class="px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold uppercase tracking-widest hover:bg-slate-700 transition flex items-center gap-2" style="text-decoration: none;">
+                            ✉️ Email Sensei
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="victory-screen" class="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-950/95 backdrop-blur-md hidden">
+        <div class="max-w-md w-full p-10 rounded-3xl bg-slate-900 border-2 border-yellow-500 shadow-[0_0_50px_rgba(234,179,8,0.3)] text-center relative overflow-hidden">
+            <div class="text-6xl mb-4">👁️</div>
+            <h2 class="text-4xl font-black mb-2 text-yellow-500 uppercase tracking-tighter italic">Vision Mastered!</h2>
+            <p class="text-slate-300 mb-6 text-sm">You have painted a vivid picture and earned the Grandmaster belt. Submit your log to your Sensei.</p>
+            
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <button onclick="copyLog()" class="w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 font-bold text-[10px] uppercase tracking-widest hover:bg-slate-700 transition flex justify-center items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    Copy Log
+                </button>
+                <a href="mailto:" id="email-log-btn-victory" onclick="emailLog(this)" class="w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 font-bold text-[10px] uppercase tracking-widest hover:bg-slate-700 transition flex items-center justify-center gap-2" style="text-decoration: none;">
+                    ✉️ Email Sensei
+                </a>
+            </div>
+
+            <button onclick="location.reload()" class="w-full py-4 rounded-xl bg-yellow-600 text-slate-950 font-black text-lg hover:bg-yellow-500 transition uppercase tracking-widest italic">
+                Return to Dojo
+            </button>
+        </div>
+    </div>
+
+    <!-- Confirm Return Modal -->
+    <div id="confirm-modal" class="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-slate-950/95 backdrop-blur-md hidden">
+        <div class="max-w-sm w-full p-8 rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl text-center">
+            <h2 class="text-2xl font-black mb-2 text-red-500 uppercase tracking-tighter italic">Abandon Trial?</h2>
+            <p class="text-slate-300 mb-8 text-sm">Are you sure you want to return to the selection screen? Your current sensory log will be lost.</p>
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="cancelReturn()" class="py-3 rounded-xl bg-slate-800 text-slate-300 font-bold uppercase tracking-widest hover:bg-slate-700 transition">Cancel</button>
+                <button onclick="confirmReturn()" class="py-3 rounded-xl bg-red-600 text-white font-bold uppercase tracking-widest hover:bg-red-500 transition shadow-[0_0_15px_rgba(239,68,68,0.4)]">Return</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const beltColors = [
+            { name: "White Belt", hex: "#ffffff", id: "white" },
+            { name: "Yellow Belt", hex: "#fde047", id: "yellow" },
+            { name: "Orange Belt", hex: "#f97316", id: "orange" },
+            { name: "Green Belt", hex: "#22c55e", id: "green" },
+            { name: "Blue Belt", hex: "#3b82f6", id: "blue" },
+            { name: "Purple Belt", hex: "#a855f7", id: "purple" },
+            { name: "Red Belt", hex: "#ef4444", id: "red" },
+            { name: "Brown Belt", hex: "#78350f", id: "brown" },
+            { name: "Black Belt", hex: "#111827", id: "black" },
+            { name: "Grandmaster", hex: "#fbbf24", id: "gold" }
+        ];
+
+        const countWords = (text) => text.trim().split(/\s+/).filter(w => w.length > 0).length;
+
+        // MULTI-PROMPT SENSORY DATA (150 Challenges)
+        // Trials: 0=Fire(Emotion), 1=Water(Reactions), 2=Earth(Physical), 3=Wind(Weather), 4=Void(Atmosphere)
+        const dojoDataPools = {
+            observer: [ // Yr 4 Focus: Basic feelings and environment
+                { // Level 0: Visual Focus
+                  constraint: "Visual Focus: Describe what their eyes or hands are doing.", 
+                  prompts: [
+                      { tell: "The king was very angry.", banned: ["angry", "mad", "furious", "upset", "rage"] },
+                      { tell: "The child was sad.", banned: ["sad", "crying", "unhappy", "upset", "tears"] },
+                      { tell: "The giant was heavy.", banned: ["heavy", "fat", "big", "large", "huge"] },
+                      { tell: "The desert was hot.", banned: ["hot", "boiling", "warm", "burning", "sweat"] },
+                      { tell: "The room was dark.", banned: ["dark", "black", "shadow", "unlit", "night"] }
+                  ]
+                },
+                { // Level 1: Sound Focus
+                  constraint: "Auditory Focus: What noise gives this away? (Describe a sound)", 
+                  prompts: [
+                      { tell: "The crowd was excited.", banned: ["excited", "happy", "loud", "cheering", "thrilled"] },
+                      { tell: "The dog was scared.", banned: ["scared", "afraid", "nervous", "terrified", "fear"] },
+                      { tell: "The old man was tired.", banned: ["tired", "exhausted", "sleepy", "weary", "fatigued"] },
+                      { tell: "The storm was loud.", banned: ["loud", "noisy", "deafening", "thunder", "booming"] },
+                      { tell: "The library was quiet.", banned: ["quiet", "silent", "peaceful", "still", "soundless"] }
+                  ]
+                },
+                { // Level 2: Temperature/Touch
+                  constraint: "Tactile Focus: How does it physically feel on the skin?", 
+                  prompts: [
+                      { tell: "He felt very nervous.", banned: ["nervous", "anxious", "worried", "scared", "stress"] },
+                      { tell: "She was in shock.", banned: ["shock", "surprised", "gasp", "amazed", "stunned"] },
+                      { tell: "The warrior was hurt.", banned: ["hurt", "pain", "bleeding", "injured", "sore"] },
+                      { tell: "The winter morning was cold.", banned: ["cold", "freezing", "chilly", "icy", "frosty"] },
+                      { tell: "The haunted house was creepy.", banned: ["creepy", "scary", "spooky", "haunted", "eerie"] }
+                  ]
+                },
+                { // Level 3: Movement/Action
+                  constraint: "Action Focus: Describe a sudden or aggressive movement.", 
+                  prompts: [
+                      { tell: "The boss was frustrated.", banned: ["frustrated", "annoyed", "irritated", "angry", "bothered"] },
+                      { tell: "The thief panicked.", banned: ["panic", "scared", "freaked", "afraid", "nervous"] },
+                      { tell: "The runner was fast.", banned: ["fast", "quick", "speed", "rapid", "sprint"] },
+                      { tell: "The wind was strong.", banned: ["strong", "powerful", "hard", "heavy", "force"] },
+                      { tell: "The party was chaotic.", banned: ["chaotic", "crazy", "wild", "messy", "disaster"] }
+                  ]
+                },
+                { // Level 4: Internal Sensation
+                  constraint: "Internal Focus: Mention a heartbeat, breath, or stomach feeling.", 
+                  prompts: [
+                      { tell: "He was furious.", banned: ["furious", "angry", "mad", "rage", "livid"] },
+                      { tell: "She felt deeply disappointed.", banned: ["disappointed", "sad", "let down", "upset", "unhappy"] },
+                      { tell: "He felt completely exhausted.", banned: ["exhausted", "tired", "sleepy", "weak", "done"] },
+                      { tell: "The mountain air was thin.", banned: ["thin", "hard", "breathe", "high", "light"] },
+                      { tell: "The tension in the room was high.", banned: ["tension", "tense", "awkward", "stress", "uncomfortable"] }
+                  ]
+                },
+                { // Level 5: Combo (Sight + Sound)
+                  constraint: "Combo Focus: Include one visual detail AND one sound detail.", 
+                  prompts: [
+                      { tell: "The dragon was vicious.", banned: ["vicious", "mean", "angry", "scary", "fierce"] },
+                      { tell: "The baby was terrified.", banned: ["terrified", "scared", "crying", "afraid", "fear"] },
+                      { tell: "The knight was brave.", banned: ["brave", "courage", "heroic", "fearless", "bold"] },
+                      { tell: "The rain was heavy.", banned: ["heavy", "hard", "pouring", "wet", "soaked"] },
+                      { tell: "The graveyard was spooky.", banned: ["spooky", "creepy", "scary", "ghostly", "dead"] }
+                  ]
+                },
+                { // Level 6: Environment Reflection
+                  constraint: "Environmental Focus: How does the setting react to this state?", 
+                  prompts: [
+                      { tell: "The villain felt powerful.", banned: ["powerful", "strong", "mighty", "great", "evil"] },
+                      { tell: "The princess was relieved.", banned: ["relieved", "glad", "happy", "safe", "calm"] },
+                      { tell: "The giant was clumsy.", banned: ["clumsy", "messy", "awkward", "falling", "tripping"] },
+                      { tell: "The sun was blinding.", banned: ["blinding", "bright", "sunny", "light", "glare"] },
+                      { tell: "The dungeon was disgusting.", banned: ["disgusting", "gross", "dirty", "smelly", "foul"] }
+                  ]
+                },
+                { // Level 7: The Micro-action
+                  constraint: "Micro-Action Focus: Describe a tiny, almost invisible movement.", 
+                  prompts: [
+                      { tell: "She was hiding her anger.", banned: ["anger", "angry", "hiding", "mad", "furious"] },
+                      { tell: "He was trying not to cry.", banned: ["cry", "tears", "sad", "upset", "weep"] },
+                      { tell: "The old woman was frail.", banned: ["frail", "weak", "old", "fragile", "delicate"] },
+                      { tell: "The frost was setting in.", banned: ["frost", "ice", "cold", "freezing", "chill"] },
+                      { tell: "The silence was awkward.", banned: ["awkward", "uncomfortable", "weird", "silent", "quiet"] }
+                  ]
+                },
+                { // Level 8: Dialogue Replacement
+                  constraint: "No Speaking allowed. Show the emotion purely through body language.", 
+                  prompts: [
+                      { tell: "He yelled 'I hate you!'.", banned: ["yell", "hate", "shout", "scream", "angry"] },
+                      { tell: "She whined 'I'm scared'.", banned: ["whine", "scared", "fear", "say", "afraid"] },
+                      { tell: "He groaned 'I'm in pain'.", banned: ["groan", "pain", "hurt", "say", "ouch"] },
+                      { tell: "She whispered 'It's freezing'.", banned: ["whisper", "freezing", "cold", "say", "chill"] },
+                      { tell: "He muttered 'This place is cursed'.", banned: ["mutter", "cursed", "scary", "creepy", "say"] }
+                  ]
+                },
+                { // Level 9: Grandmaster Restraint
+                  constraint: "Grandmaster Challenge: Paint the scene perfectly in EXACTLY 10 to 20 words.", 
+                  prompts: [
+                      { tell: "The barbarian entered a wild, uncontrollable rage.", banned: ["rage", "angry", "wild", "mad", "furious", "uncontrollable"] },
+                      { tell: "The victim experienced a moment of sheer terror.", banned: ["terror", "scared", "fear", "afraid", "panic", "horrified"] },
+                      { tell: "The injured soldier was in absolute agony.", banned: ["agony", "pain", "hurt", "suffering", "sore", "bleeding"] },
+                      { tell: "A devastating tornado ripped through the poor town.", banned: ["tornado", "devastating", "destroyed", "ruined", "storm", "wind"] },
+                      { tell: "The abandoned spaceship felt incredibly lonely and empty.", banned: ["lonely", "empty", "abandoned", "quiet", "sad", "isolated"] }
+                  ]
+                }
+            ],
+            illusionist: [ // Yr 5/6: Complex states
+                { // Level 0
+                  constraint: "Visual Focus: Describe what their eyes or hands are doing.", 
+                  prompts: [
+                      { tell: "The detective was highly suspicious.", banned: ["suspicious", "doubtful", "distrustful", "sneaky", "wary"] },
+                      { tell: "The traitor felt overwhelming guilt.", banned: ["guilt", "sorry", "bad", "regret", "ashamed"] },
+                      { tell: "The marathon runner was completely dehydrated.", banned: ["dehydrated", "thirsty", "dry", "water", "parched"] },
+                      { tell: "The afternoon heat was unbearable.", banned: ["unbearable", "hot", "sweaty", "boiling", "sweltering"] },
+                      { tell: "The dense fog was very disorienting.", banned: ["disorienting", "confusing", "lost", "blind", "foggy"] }
+                  ]
+                },
+                { // Level 1
+                  constraint: "Auditory Focus: What noise gives this away? (Describe a sound)", 
+                  prompts: [
+                      { tell: "The captured spy was defiant.", banned: ["defiant", "stubborn", "rebellious", "bold", "brave"] },
+                      { tell: "The young boy was bitterly jealous.", banned: ["jealous", "envious", "bitter", "covetous", "resentful"] },
+                      { tell: "The sick patient felt highly nauseous.", banned: ["nauseous", "sick", "vomit", "ill", "queasy"] },
+                      { tell: "The heavy blizzard was relentless.", banned: ["relentless", "nonstop", "snow", "blizzard", "storm"] },
+                      { tell: "The ancient crypt felt dangerous.", banned: ["dangerous", "unsafe", "perilous", "risky", "deadly"] }
+                  ]
+                },
+                { // Level 2
+                  constraint: "Tactile Focus: How does it physically feel on the skin?", 
+                  prompts: [
+                      { tell: "The general was secretly impatient.", banned: ["impatient", "restless", "hurry", "rush", "annoyed"] },
+                      { tell: "The victim was paralyzed by shock.", banned: ["paralyzed", "shock", "frozen", "stuck", "stunned"] },
+                      { tell: "The fever made her delirious.", banned: ["delirious", "crazy", "fever", "hot", "confused"] },
+                      { tell: "The desert wind was abrasive.", banned: ["abrasive", "rough", "harsh", "scratchy", "sand"] },
+                      { tell: "The swamp was utterly repulsive.", banned: ["disgusting", "repulsive", "gross", "vile", "foul"] }
+                  ]
+                },
+                { // Level 3
+                  constraint: "Action Focus: Describe a sudden or aggressive movement.", 
+                  prompts: [
+                      { tell: "The assassin was filled with absolute hatred.", banned: ["hate", "hatred", "despise", "loathe", "angry"] },
+                      { tell: "The student was struck by sudden realization.", banned: ["realization", "knew", "understood", "sudden", "epiphany"] },
+                      { tell: "The heavy armor was highly restrictive.", banned: ["restrictive", "tight", "heavy", "stuck", "trapped"] },
+                      { tell: "The flood waters were highly destructive.", banned: ["destructive", "destroy", "ruin", "flood", "water"] },
+                      { tell: "The crowded market was claustrophobic.", banned: ["claustrophobic", "crowded", "tight", "stuck", "packed"] }
+                  ]
+                },
+                { // Level 4
+                  constraint: "Internal Focus: Mention a heartbeat, breath, or stomach feeling.", 
+                  prompts: [
+                      { tell: "He felt deeply humiliated.", banned: ["humiliated", "embarrassed", "ashamed", "foolish", "red"] },
+                      { tell: "She was completely devastated by the news.", banned: ["devastated", "crushed", "heartbroken", "sad", "destroyed"] },
+                      { tell: "The poison made him lethargic.", banned: ["lethargic", "lazy", "slow", "tired", "sluggish"] },
+                      { tell: "The sudden drop in temperature was alarming.", banned: ["alarming", "scary", "drop", "cold", "sudden"] },
+                      { tell: "The silence before the battle was suffocating.", banned: ["suffocating", "choking", "tense", "heavy", "stifling"] }
+                  ]
+                },
+                { // Level 5
+                  constraint: "Combo Focus: Include one visual detail AND one sound detail.", 
+                  prompts: [
+                      { tell: "The sniper was incredibly focused.", banned: ["focused", "concentrated", "determined", "attentive", "intent"] },
+                      { tell: "The lost child was completely hysterical.", banned: ["hysterical", "crazy", "panic", "wild", "freaking"] },
+                      { tell: "The infected wound was excruciating.", banned: ["excruciating", "painful", "agony", "hurt", "sore"] },
+                      { tell: "The thunderstorm was incredibly violent.", banned: ["violent", "fierce", "brutal", "savage", "storm"] },
+                      { tell: "The abandoned asylum was deeply unnerving.", banned: ["unnerving", "creepy", "unsettling", "weird", "strange"] }
+                  ]
+                },
+                { // Level 6
+                  constraint: "Environmental Focus: How does the setting react to this state?", 
+                  prompts: [
+                      { tell: "The emperor's aura was deeply intimidating.", banned: ["intimidating", "scary", "frightening", "powerful", "bossy"] },
+                      { tell: "The citizens felt a collective sense of doom.", banned: ["doom", "dread", "hopeless", "end", "despair"] },
+                      { tell: "The giant beast was incredibly clumsy.", banned: ["clumsy", "awkward", "bumbling", "ungraceful", "inelegant"] },
+                      { tell: "The midday sun was completely merciless.", banned: ["merciless", "cruel", "hot", "unforgiving", "harsh"] },
+                      { tell: "The magical forest felt highly enchanting.", banned: ["enchanting", "magical", "beautiful", "charming", "fascinating"] }
+                  ]
+                },
+                { // Level 7
+                  constraint: "Micro-Action Focus: Describe a tiny, almost invisible movement.", 
+                  prompts: [
+                      { tell: "The judge was feeling slightly amused.", banned: ["amused", "funny", "entertained", "smiling", "laughing"] },
+                      { tell: "The liar was feeling highly anxious.", banned: ["anxious", "nervous", "worried", "scared", "tense"] },
+                      { tell: "The old monk was physically fragile.", banned: ["fragile", "weak", "breakable", "delicate", "brittle"] },
+                      { tell: "The first signs of autumn were visible.", banned: ["autumn", "fall", "cold", "changing", "season"] },
+                      { tell: "The tension between the rivals was palpable.", banned: ["palpable", "obvious", "clear", "tense", "thick"] }
+                  ]
+                },
+                { // Level 8
+                  constraint: "No Speaking allowed. Show the emotion purely through body language.", 
+                  prompts: [
+                      { tell: "He angrily yelled 'Get out!'.", banned: ["yell", "angry", "out", "leave", "shout"] },
+                      { tell: "She frantically screamed 'Help me!'.", banned: ["scream", "frantic", "help", "panic", "loud"] },
+                      { tell: "He weakly whispered 'I'm dying'.", banned: ["whisper", "weak", "dying", "hurt", "say"] },
+                      { tell: "She happily exclaimed 'We won!'.", banned: ["exclaim", "happy", "won", "cheer", "joy"] },
+                      { tell: "He sarcastically muttered 'Oh, great'.", banned: ["sarcastic", "mutter", "great", "say", "annoyed"] }
+                  ]
+                },
+                { // Level 9
+                  constraint: "Grandmaster Challenge: Paint the scene perfectly in EXACTLY 10 to 20 words.", 
+                  prompts: [
+                      { tell: "The king was consumed by a blinding, irrational fury.", banned: ["fury", "angry", "mad", "rage", "blinding", "irrational"] },
+                      { tell: "The prisoner was overwhelmed by complete and utter despair.", banned: ["despair", "hopeless", "sad", "depressed", "give up", "overwhelmed"] },
+                      { tell: "The injured gladiator felt a sudden wave of exhaustion.", banned: ["exhaustion", "tired", "fatigue", "sleepy", "weak", "drained"] },
+                      { tell: "The apocalyptic earthquake completely leveled the ancient city.", banned: ["earthquake", "leveled", "destroyed", "ruined", "shaking", "apocalyptic"] },
+                      { tell: "The forgotten catacombs emanated a deeply malevolent energy.", banned: ["malevolent", "evil", "dark", "bad", "sinister", "creepy"] }
+                  ]
+                }
+            ],
+            empath: [ // Yr 7+: Internal conflict & subtleties
+                // For brevity in this prototype, Empath mirrors Illusionist data structure but with harder prompts.
+                // In a production app, these would be fully populated with distinct Yr 7 level prompts.
+                ...Array.from({length: 10}, (_, i) => ({
+                    constraint: ["Focus on the contradiction between face and hands.", "Describe the immediate aftermath in the environment.", "Focus entirely on the character's erratic breathing.", "Use a metaphor related to temperature.", "Describe a smell that triggers a physical flinch.", "Contrast a loud sound with a small movement.", "Describe the shadow cast by the subject.", "Focus on the tension in the jaw or neck.", "No movement allowed. Describe only static physical signs.", "Grandmaster: Exactly 15 to 25 words."][i],
+                    prompts: [
+                        { tell: "He was masking profound grief.", banned: ["grief", "sad", "crying", "masking", "hiding"] },
+                        { tell: "She felt a surge of unexpected nostalgia.", banned: ["nostalgia", "memory", "remember", "past", "sad"] },
+                        { tell: "His muscles were completely atrophied.", banned: ["atrophied", "weak", "useless", "thin", "wasted"] },
+                        { tell: "The drought was absolutely devastating.", banned: ["drought", "dry", "waterless", "devastating", "ruined"] },
+                        { tell: "The regal dining hall was deeply oppressive.", banned: ["oppressive", "heavy", "stifling", "overwhelming", "rich"] }
+                    ]
+                }))
+            ]
+        };
+
+        // --- STATE VARIABLES ---
+        let currentTier = 'illusionist';
+        let currentLevel = 0;
+        let activeData = [];
+        let forgeLog = []; 
+        let currentSetIndex = 0; 
+        let isLightMode = false; 
+        const trialNames = ["Fire (Emotions)", "Water (Reactions)", "Earth (Physical)", "Wind (Weather)", "Void (Atmosphere)"]; 
+
+        function toggleTheme() {
+            isLightMode = !isLightMode;
+            document.body.classList.toggle('light');
+            document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
+                btn.innerHTML = isLightMode ? '🌙' : '☀️';
+            });
+            if (activeData.length > 0 && !document.getElementById('main-app').classList.contains('hidden')) {
+                loadLevel();
+            }
+        }
+
+        function selectSet(index) {
+            currentSetIndex = index;
+            document.querySelectorAll('.set-btn').forEach((btn, i) => {
+                if (i === index) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+        }
+
+        function startDojo(tier) {
+            currentTier = tier;
+            currentLevel = 0;
+            forgeLog = []; 
+            
+            // Build the active session
+            activeData = dojoDataPools[tier].map(beltPool => {
+                const selectedPromptInfo = beltPool.prompts[currentSetIndex] || beltPool.prompts[0]; // Fallback for Empath
+                return {
+                    tell: selectedPromptInfo.tell,
+                    banned: selectedPromptInfo.banned,
+                    constraint: beltPool.constraint
+                };
+            });
+            
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            document.getElementById('export-controls').classList.add('hidden'); 
+            
+            const tierNames = { observer: "The Observer", illusionist: "The Illusionist", empath: "The Empath" };
+            document.getElementById('tier-display').innerText = `Tier: ${tierNames[tier]}`;
+            
+            buildProgressDots();
+            loadLevel();
+        }
+
+        function returnToSetup() {
+            if (currentLevel > 0) {
+                document.getElementById('confirm-modal').classList.remove('hidden');
+            } else {
+                confirmReturn();
+            }
+        }
+
+        function cancelReturn() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        function confirmReturn() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('setup-screen').classList.remove('hidden');
+            forgeLog = [];
+            currentLevel = 0;
+        }
+
+        function buildProgressDots() {
+            const container = document.getElementById('progress-dots');
+            container.innerHTML = '';
+            for(let i=0; i<10; i++) {
+                const dot = document.createElement('div');
+                dot.id = `dot-${i}`;
+                dot.className = `w-6 h-2 rounded-full transition-all duration-300 ${i === 0 ? 'bg-white shadow-[0_0_8px_#ffffff]' : 'bg-slate-700'}`;
+                container.appendChild(dot);
+            }
+        }
+
+        function loadLevel() {
+            const levelInfo = activeData[currentLevel];
+            const beltData = beltColors[currentLevel];
+
+            let displayColor = beltData.hex;
+            if (isLightMode && beltData.id === 'white') displayColor = '#0f172a';
+
+            document.getElementById('belt-name-display').innerText = beltData.name;
+            document.getElementById('belt-name-display').style.color = displayColor;
+            
+            document.getElementById('target-tell').innerText = `"${levelInfo.tell}"`;
+            document.getElementById('constraint-text').innerText = levelInfo.constraint;
+            
+            // Build Banned Words Pills
+            const bannedContainer = document.getElementById('banned-words-container');
+            bannedContainer.innerHTML = levelInfo.banned.map(word => `<span class="forbidden-pill">${word}</span>`).join('');
+            
+            const textarea = document.getElementById('forge-textarea');
+            textarea.value = '';
+            textarea.focus();
+            updateWordCount();
+            clearErrors();
+
+            document.getElementById('btn-forge').classList.remove('hidden');
+            document.getElementById('btn-next').classList.add('hidden');
+
+            updateNinjaBelt(beltData.hex, currentLevel === 8, currentLevel === 9); 
+            
+            for(let i=0; i<10; i++) {
+                const dot = document.getElementById(`dot-${i}`);
+                let dotColor = beltColors[i].hex;
+                if (isLightMode && beltColors[i].id === 'white') dotColor = '#0f172a';
+
+                if (i < currentLevel) {
+                    dot.style.backgroundColor = dotColor;
+                    dot.style.boxShadow = 'none';
+                    dot.style.opacity = '0.5';
+                } else if (i === currentLevel) {
+                    dot.style.backgroundColor = dotColor;
+                    dot.style.boxShadow = `0 0 10px ${dotColor}`;
+                    dot.style.opacity = '1';
+                } else {
+                    dot.style.backgroundColor = isLightMode ? '#cbd5e1' : '#334155';
+                    dot.style.boxShadow = 'none';
+                    dot.style.opacity = '1';
+                }
+            }
+
+            senseiSpeak(`Focus your mind. Earn your ${beltData.name}.`, "#94a3b8");
+        }
+
+        function updateNinjaBelt(hexCode, isBlack, isGold) {
+            const beltPaths = ['ninja-belt', 'ninja-belt-knot', 'ninja-belt-tail1', 'ninja-belt-tail2'];
+            const glow = document.getElementById('ninja-glow');
+            
+            let displayHex = hexCode;
+            if (isLightMode && hexCode === '#ffffff') displayHex = '#e2e8f0';
+
+            beltPaths.forEach(id => {
+                document.getElementById(id).setAttribute('fill', displayHex);
+            });
+            
+            if (isBlack) {
+                beltPaths.forEach(id => document.getElementById(id).setAttribute('stroke', '#334155'));
+                glow.setAttribute('fill', '#ef4444');
+                glow.setAttribute('opacity', '0.15');
+            } else if (isGold) {
+                beltPaths.forEach(id => document.getElementById(id).setAttribute('stroke', '#b45309'));
+                glow.setAttribute('fill', '#fbbf24');
+                glow.setAttribute('opacity', '0.2');
+            } else {
+                beltPaths.forEach(id => document.getElementById(id).removeAttribute('stroke'));
+                glow.setAttribute('fill', (isLightMode && hexCode === '#ffffff') ? '#94a3b8' : displayHex);
+                glow.setAttribute('opacity', '0.1');
+            }
+        }
+
+        document.getElementById('forge-textarea').addEventListener('input', updateWordCount);
+
+        function updateWordCount() {
+            const text = document.getElementById('forge-textarea').value;
+            const words = countWords(text);
+            const counter = document.getElementById('word-counter');
+            counter.innerHTML = `Words: <span class="${words < 8 ? 'text-red-500' : 'text-green-500'}">${words}</span> <span class="font-normal text-[10px]">(Min 8 required)</span>`;
+            
+            // Grandmaster limit tracker
+            if (currentLevel === 9) {
+                counter.innerHTML = `Words: <span class="${(words < 10 || words > 20) ? 'text-red-500' : 'text-green-500'}">${words}</span> <span class="font-normal text-[10px]">(Target: 10-20 words)</span>`;
+            }
+        }
+
+        function clearErrors() {
+            const textarea = document.getElementById('forge-textarea');
+            textarea.classList.remove('shake-error');
+            textarea.classList.remove('success-glow');
+        }
+
+        function attemptShow() {
+            const textarea = document.getElementById('forge-textarea');
+            const text = textarea.value.trim();
+            const levelInfo = activeData[currentLevel];
+            const words = countWords(text);
+
+            if (words < 8 && currentLevel !== 9) {
+                triggerError("Your scene is too sparse. Use at least 8 words to paint the picture.");
+                return;
+            }
+
+            if (currentLevel === 9 && (words < 10 || words > 20)) {
+                triggerError("Grandmaster rules: Your scene must be exactly between 10 and 20 words.");
+                return;
+            }
+
+            // Check for banned words
+            const textLower = text.toLowerCase();
+            const foundBanned = levelInfo.banned.find(bannedWord => textLower.includes(bannedWord.toLowerCase()));
+
+            if (foundBanned) {
+                triggerError(`You used a forbidden word: "${foundBanned.toUpperCase()}". Show me, do not tell me!`);
+                return;
+            }
+
+            // If it passes
+            triggerSuccess();
+        }
+
+        function triggerError(msg) {
+            const textarea = document.getElementById('forge-textarea');
+            textarea.classList.remove('shake-error');
+            void textarea.offsetWidth; 
+            textarea.classList.add('shake-error');
+            senseiSpeak(`❌ ${msg}`, "#ef4444");
+        }
+
+        function triggerSuccess() {
+            const textarea = document.getElementById('forge-textarea');
+            textarea.classList.add('success-glow');
+            
+            if (!forgeLog[currentLevel]) {
+                forgeLog[currentLevel] = {
+                    belt: beltColors[currentLevel].name,
+                    tell: activeData[currentLevel].tell,
+                    constraint: activeData[currentLevel].constraint,
+                    show: textarea.value.trim()
+                };
+                document.getElementById('export-controls').classList.remove('hidden');
+            }
+            
+            const beltColor = beltColors[currentLevel].hex;
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: [beltColor, '#ffffff', '#000000']
+            });
+
+            senseiSpeak(`✅ Excellent. A vivid image is painted in my mind.`, "#22c55e");
+            
+            document.getElementById('btn-forge').classList.add('hidden');
+            document.getElementById('btn-next').classList.remove('hidden');
+        }
+
+        function nextLevel() {
+            currentLevel++;
+            if (currentLevel >= 10) {
+                showVictory();
+            } else {
+                loadLevel();
+            }
+        }
+
+        function senseiSpeak(msg, colorHex) {
+            const box = document.getElementById('sensei-feedback');
+            box.style.borderLeftColor = colorHex;
+            box.innerHTML = `<p class="text-sm font-bold italic" style="color: ${colorHex}">${msg}</p>`;
+            
+            box.classList.add('translate-y-2');
+            setTimeout(() => box.classList.remove('translate-y-2'), 200);
+        }
+
+        function generateLogText() {
+            const tierNames = { observer: "The Observer", illusionist: "The Illusionist", empath: "The Empath" };
+            let text = `WRITING DOJO: SENSORY DOJO LOG\n`;
+            text += `Tier: ${tierNames[currentTier]}\n`;
+            text += `Trial: ${trialNames[currentSetIndex]}\n`;
+            text += `Scenes Painted: ${forgeLog.filter(Boolean).length}/10\n\n`;
+            
+            forgeLog.forEach((entry) => {
+                if(!entry) return;
+                // Plain text version for mailto: fallback (one line)
+                text += `${entry.belt} - "${entry.tell}" - ${entry.constraint}: ${entry.show}\n`;
+            });
+            
+            return text;
+        }
+
+        function generateLogHTML() {
+            const tierNames = { observer: "The Observer", illusionist: "The Illusionist", empath: "The Empath" };
+            let html = `<div style="color: #000000 !important; background-color: transparent !important; font-family: Arial, sans-serif; font-size: 11pt; line-height: 1.5;">`;
+            html += `<strong style="color: #000000 !important;">WRITING DOJO: SENSORY DOJO LOG</strong><br>`;
+            html += `<span style="color: #000000 !important;">Tier: ${tierNames[currentTier]}</span><br>`;
+            html += `<span style="color: #000000 !important;">Trial: ${trialNames[currentSetIndex]}</span><br>`;
+            html += `<span style="color: #000000 !important;">Scenes Painted: ${forgeLog.filter(Boolean).length}/10</span><br><br>`;
+            
+            forgeLog.forEach((entry) => {
+                if(!entry) return;
+                // Rich text version for Clipboard Copy (one line with formatting)
+                html += `<span style="color: #000000 !important;">${entry.belt} - <em>"${entry.tell}"</em> - <u>${entry.constraint}</u>: <strong>${entry.show}</strong></span><br>`;
+            });
+            
+            html += `</div>`;
+            return html;
+        }
+
+        function copyLog() {
+            const html = generateLogHTML();
+            const temp = document.createElement("div"); 
+            temp.innerHTML = html;
+            temp.style.all = "initial"; 
+            temp.style.position = "absolute";
+            temp.style.left = "-9999px";
+            temp.style.top = "0";
+            temp.style.color = "#000000";
+            temp.style.backgroundColor = "#ffffff";
+            document.body.appendChild(temp); 
+            
+            const selection = window.getSelection();
+            const range = document.createRange();
+            range.selectNodeContents(temp);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            
+            document.execCommand("copy"); 
+            document.body.removeChild(temp);
+            selection.removeAllRanges();
+            
+            senseiSpeak("Sensory log copied to clipboard. Show your Sensei.", "#3b82f6");
+        }
+
+        function emailLog(el) {
+            const text = generateLogText();
+            const tierNames = { observer: "The Observer", illusionist: "The Illusionist", empath: "The Empath" };
+            const subject = encodeURIComponent(`Writing Dojo: Sensory Dojo Log - ${tierNames[currentTier]} (${trialNames[currentSetIndex]})`);
+            const body = encodeURIComponent(text);
+            el.href = `mailto:?subject=${subject}&body=${body}`;
+            senseiSpeak("Email dispatch ready.", "#3b82f6");
+        }
+
+        function showVictory() {
+            document.getElementById('main-app').classList.add('blur-sm');
+            const vs = document.getElementById('victory-screen');
+            vs.classList.remove('hidden');
+            
+            const duration = 3000;
+            const end = Date.now() + duration;
+            (function frame() {
+                confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#fbbf24', '#ef4444'] });
+                confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#fbbf24', '#ef4444'] });
+                if (Date.now() < end) requestAnimationFrame(frame);
+            }());
+        }
+
+        document.getElementById('forge-textarea').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (!document.getElementById('btn-forge').classList.contains('hidden')) {
+                    attemptShow();
+                } else {
+                    nextLevel();
+                }
+            }
+        });
+
+    </script>
+</body>
+</html>
